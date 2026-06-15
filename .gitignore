@@ -1,0 +1,12 @@
+/target/
+/target-check*/
+/target-test*/
+/.idea/
+/.vscode/
+*.log
+*.jsonl
+.env
+/secret/models.toml
+/secret/keys.toml
+/secret/keys/*.key
+/secret/keys/*.txt

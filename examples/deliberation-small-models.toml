@@ -1,0 +1,75 @@
+# Deliberation strategy example: a panel of small models + judge + synthesizer.
+#
+# Run:
+#   cargo run -p modelfusion-cli -- run \
+#     --config examples/deliberation-small-models.toml \
+#     --prompt "<a task that benefits from multiple perspectives>" \
+#     --format native
+#
+# Defaults point every role at a local Ollama endpoint so it runs without keys.
+# For real diversity, point panel agents at different models/providers (the
+# more the panel disagrees, the more signal the judge has to work with).
+
+[[providers]]
+id = "MiniMax"
+kind = "anthropic-compatible"
+base_url = "https://api.minimaxi.com/anthropic"
+api_key = "sk-cp-Al2nLZsmXSGRDnVB5QwADPDrdB5jw5lIbUtT89yHJSrgARnEwzCc66By-hreWpnyS2AqJ77sRJbcE-W4iBnAiQ4dmEoBcyMiDgJFfdpyf4NCgCSlhcKqZOc"
+model = "MiniMax-M3"
+timeout_secs = 120
+max_tokens = 10240
+capabilities = ["multimodal-input"]
+
+[[providers]]
+id = "DeepSeek"
+kind = "anthropic-compatible"
+base_url = "https://api.deepseek.com/anthropic"
+api_key = "sk-200a9afc1d8a4bcfb9f4817b81d84eda"
+model = "deepseek-v4-pro"
+timeout_secs = 120
+max_tokens = 10240
+
+# --- Panel: small models generate in parallel ---------------------------------
+
+[[agents]]
+id = "panel-a"
+provider = "MiniMax"
+role = "worker"
+temperature = 0.3
+system_prompt = "Answer the task directly and concretely."
+
+[[agents]]
+id = "panel-b"
+provider = "DeepSeek"
+role = "worker"
+temperature = 0.7
+system_prompt = "Answer the task directly and concretely."
+
+# --- Judge: produces the structured deliberation JSON -------------------------
+
+[[agents]]
+id = "judge"
+provider = "DeepSeek"
+role = "judge"
+temperature = 0.1
+# extra_body asks OpenAI-compatible servers for a JSON object; harmless if the
+# backend ignores it (extract_json still salvages JSON from prose / code fences).
+extra_body = { response_format = { type = "json_object" } }
+
+# --- Synthesizer: writes the final answer grounded in the analysis ------------
+
+[[agents]]
+id = "synth"
+provider = "DeepSeek"
+role = "fusion"
+temperature = 0.2
+
+[fusion]
+strategy = "deliberation"
+judge_agent = "judge"
+synthesizer_agent = "synth"
+
+[fusion.tools]
+enabled = ["ask_vision"]
+max_tool_turns = 2
+vision_provider = "MiniMax"

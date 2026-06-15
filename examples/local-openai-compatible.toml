@@ -1,0 +1,33 @@
+[[providers]]
+id = "local"
+kind = "openai-compatible"
+base_url = "http://localhost:11434/v1"
+model = "llama3.1:8b"
+timeout_secs = 120
+temperature = 0.2
+max_tokens = 1024
+
+[[agents]]
+id = "builder"
+provider = "local"
+role = "worker"
+system_prompt = "You are a pragmatic engineering agent. Produce a concrete, concise answer."
+weight = 1.0
+
+[[agents]]
+id = "critic"
+provider = "local"
+role = "evaluator"
+system_prompt = "You are a careful reviewer. Identify risks, missing assumptions, and tradeoffs."
+weight = 0.9
+
+[[agents]]
+id = "synthesizer"
+provider = "local"
+role = "fusion"
+system_prompt = "You are the final fusion agent. Merge useful points, resolve conflicts, and output one decision."
+weight = 1.1
+
+[fusion]
+strategy = "synthesis"
+synthesizer_agent = "synthesizer"
